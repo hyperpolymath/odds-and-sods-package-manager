@@ -53,7 +53,7 @@ defmodule Opsm.MixProject do
       {:plug, "~> 1.15"},
       {:bandit, "~> 1.5"},
       # v1.0.1 Security primitives (SECURITY-STANDARDS.scm Phase 1)
-      {:argon2_elixir, "~> 4.0"},
+      {:argon2_elixir, "~> 5.0"},
       # Note: BLAKE2b from :crypto module (built-in, no dependency needed)
       # Note: Rustler Elixir dep NOT needed — NIF loaded via @on_load :erlang.load_nif/2
       # The Rust crate `rustler` is a Cargo dependency in native/opsm_pq_nif/Cargo.toml
