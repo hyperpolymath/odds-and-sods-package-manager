@@ -54,7 +54,11 @@ defmodule Opsm.Transport.QuicNif do
   Open a QUIC connection to a host:port.
   Returns an opaque connection reference.
   """
-  def connect(_host, _port, _opts \\ []) do
+  def connect(host, port, opts \\ []) do
+    connect_with_timeout(host, port, Keyword.get(opts, :timeout, 10_000))
+  end
+
+  defp connect_with_timeout(_host, _port, _timeout_ms) do
     :erlang.nif_error(:nif_not_loaded)
   end
 
