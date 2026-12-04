@@ -50,11 +50,11 @@ workflows:
     '.github/workflows/labels.yml': []
     '.github/workflows/mirror.yml': []
     '.github/workflows/nif-build.yml':
-        - 'actions/cache@v6.1.0'
-        - 'actions/checkout@v7.0.1'
-        - 'dtolnay/rust-toolchain@v1'
-        - 'erlef/setup-beam@v1.24.1'
-        - 'swatinem/rust-cache@v2.9.3'
+        - actions/cache@v6.1.0
+        - actions/checkout@v7.0.1
+        - dtolnay/rust-toolchain@v1
+        - erlef/setup-beam@v1.24.1
+        - swatinem/rust-cache@v2.9.3
     '.github/workflows/push-email-notify.yml':
         - 'hyperpolymath/smtp-notify-action@v0.5.1'
     '.github/workflows/scorecard.yml': []
@@ -65,6 +65,12 @@ workflows:
         - 'erlef/setup-beam@v1.24.1'
     '.github/workflows/yaml-kyaml.yml':
         - 'actions/checkout@v7.0.1'
+    .github/workflows/pq-native-coverage.yml:
+        - actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        - dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        - erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        - taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39
+        - actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'
@@ -143,3 +149,28 @@ dependencies:
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
+    actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9:
+        ref: 'v7.0.2'
+        commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        owner_id: 44036562
+        repo_id: 192625955
+    taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39:
+        ref: 'v2.90.3'
+        commit: 'sha1-cfdb7ed4ccc7c7dce37759eae89dc5674b469b39'
+        owner_id: 43724913
+        repo_id: 442947557
+    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1:
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
+        owner_id: 44036562
+        repo_id: 197814629
+    dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de:
+        ref: 'v1'
+        commit: 'sha1-02cb101ec7c40f2c49e1d9714d64511d8e1b74de'
+        owner_id: 1940490
+        repo_id: 260749683
+    erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124:
+        ref: 'v1.24.1'
+        commit: 'sha1-54075bcc5e249e4758d363f27d099f55d843f124'
+        owner_id: 47606891
+        repo_id: 331103973
