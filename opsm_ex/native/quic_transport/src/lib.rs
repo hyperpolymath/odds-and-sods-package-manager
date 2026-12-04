@@ -5,7 +5,9 @@
 // Uses quinn (QUIC) + h3 (HTTP/3) to provide fast registry fetches.
 
 #![forbid(unsafe_code)]
+use bytes::Buf;
 use rustler::{Atom, Binary, Encoder, Env, NifResult, OwnedBinary, ResourceArc, Term};
+use std::future::poll_fn;
 use std::net::ToSocketAddrs;
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,19 +28,20 @@ mod atoms {
 
 /// Opaque QUIC connection handle passed to Elixir.
 struct QuicConnection {
-    endpoint: quinn::Endpoint,
+    _endpoint: quinn::Endpoint,
     connection: quinn::Connection,
     runtime: Arc<Runtime>,
 }
 
 /// Register the QuicConnection as a NIF resource.
 fn on_load(env: Env, _info: Term) -> bool {
-    rustler::resource!(QuicConnection, env);
-    true
+    env.register::<QuicConnection>().is_ok()
 }
 
+impl rustler::Resource for QuicConnection {}
+
 /// Check if the NIF is loaded.
-#[rustler::nif]
+#[rustler::nif(name = "nif_loaded?")]
 fn nif_loaded() -> bool {
     true
 }
@@ -49,14 +52,14 @@ fn nif_loaded() -> bool {
 fn probe(host: String, port: u16, timeout_ms: u64) -> NifResult<(Atom, bool)> {
     let rt = Runtime::new().map_err(|e| rustler::Error::Term(Box::new(format!("{}", e))))?;
 
-    let result = rt.block_on(async {
+    let result: Result<bool, String> = rt.block_on(async {
         let addr = format!("{}:{}", host, port)
             .to_socket_addrs()
             .map_err(|_| "invalid_host")?
             .next()
             .ok_or("invalid_host")?;
 
-        let crypto = rustls::ClientConfig::builder()
+        let mut crypto = rustls::ClientConfig::builder()
             .with_webpki_verifier(
                 rustls::client::WebPkiServerVerifier::builder(Arc::new(
                     rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
@@ -65,6 +68,7 @@ fn probe(host: String, port: u16, timeout_ms: u64) -> NifResult<(Atom, bool)> {
                 .map_err(|e| format!("{}", e))?,
             )
             .with_no_client_auth();
+        crypto.alpn_protocols = vec![b"h3".to_vec()];
 
         let client_config =
             quinn::ClientConfig::new(Arc::new(quinn::crypto::rustls::QuicClientConfig::try_from(crypto).map_err(|e| format!("{}", e))?));
@@ -94,7 +98,7 @@ fn probe(host: String, port: u16, timeout_ms: u64) -> NifResult<(Atom, bool)> {
 
 /// Open a QUIC connection to host:port.
 #[rustler::nif(schedule = "DirtyCpu")]
-fn connect<'a>(
+fn connect_with_timeout<'a>(
     env: Env<'a>,
     host: String,
     port: u16,
@@ -112,7 +116,7 @@ fn connect<'a>(
             .next()
             .ok_or("invalid_host")?;
 
-        let crypto = rustls::ClientConfig::builder()
+        let mut crypto = rustls::ClientConfig::builder()
             .with_webpki_verifier(
                 rustls::client::WebPkiServerVerifier::builder(Arc::new(
                     rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
@@ -121,6 +125,7 @@ fn connect<'a>(
                 .map_err(|e| format!("{}", e))?,
             )
             .with_no_client_auth();
+        crypto.alpn_protocols = vec![b"h3".to_vec()];
 
         let client_config =
             quinn::ClientConfig::new(Arc::new(quinn::crypto::rustls::QuicClientConfig::try_from(crypto).map_err(|e| format!("{}", e))?));
@@ -141,7 +146,7 @@ fn connect<'a>(
     match result {
         Ok((endpoint, connection)) => {
             let resource = ResourceArc::new(QuicConnection {
-                endpoint,
+                _endpoint: endpoint,
                 connection,
                 runtime: rt_clone,
             });
@@ -168,7 +173,7 @@ fn h3_get<'a>(
 
         // Drive the connection in background
         tokio::spawn(async move {
-            let _ = futures_util::future::poll_fn(|cx| driver.poll_close(cx)).await;
+            let _ = poll_fn(|cx| driver.poll_close(cx)).await;
         });
 
         let req = http::Request::builder()
@@ -199,12 +204,13 @@ fn h3_get<'a>(
 
         // Collect body
         let mut body = Vec::new();
-        while let Some(chunk) = stream
+        while let Some(mut chunk) = stream
             .recv_data()
             .await
             .map_err(|e| format!("recv body: {}", e))?
         {
-            body.extend_from_slice(&chunk);
+            let data = chunk.copy_to_bytes(chunk.remaining());
+            body.extend_from_slice(&data);
         }
 
         Ok::<_, String>((status, headers, body))
@@ -240,7 +246,7 @@ fn h3_post<'a>(
             .map_err(|e| format!("h3 init: {}", e))?;
 
         tokio::spawn(async move {
-            let _ = futures_util::future::poll_fn(|cx| driver.poll_close(cx)).await;
+            let _ = poll_fn(|cx| driver.poll_close(cx)).await;
         });
 
         let req = http::Request::builder()
@@ -276,12 +282,13 @@ fn h3_post<'a>(
             .collect();
 
         let mut body = Vec::new();
-        while let Some(chunk) = stream
+        while let Some(mut chunk) = stream
             .recv_data()
             .await
             .map_err(|e| format!("recv body: {}", e))?
         {
-            body.extend_from_slice(&chunk);
+            let data = chunk.copy_to_bytes(chunk.remaining());
+            body.extend_from_slice(&data);
         }
 
         Ok::<_, String>((status, headers, body))
@@ -348,13 +355,4 @@ fn connect_0rtt<'a>(
     Ok((atoms::error(), "0rtt_not_available").encode(env))
 }
 
-rustler::init!("Elixir.Opsm.Transport.QuicNif", [
-    nif_loaded,
-    probe,
-    connect,
-    h3_get,
-    h3_post,
-    close,
-    connection_stats,
-    connect_0rtt,
-]);
+rustler::init!("Elixir.Opsm.Transport.QuicNif", load = on_load);
