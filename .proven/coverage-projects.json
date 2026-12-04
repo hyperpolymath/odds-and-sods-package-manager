@@ -1,0 +1,42 @@
+[
+  {
+    "language": "rust",
+    "root": "opsm-ui/tui"
+  },
+  {
+    "language": "elixir",
+    "root": "opsm_ex"
+  },
+  {
+    "language": "rust",
+    "root": "opsm_ex/native/opsm_pq_nif"
+  },
+  {
+    "language": "rust",
+    "root": "opsm_ex/native/quic_transport"
+  },
+  {
+    "language": "rust",
+    "root": "services/checky-monkey"
+  },
+  {
+    "language": "rust",
+    "root": "services/oikos"
+  },
+  {
+    "language": "rust",
+    "root": "services/palimpsest-license"
+  },
+  {
+    "language": "rust",
+    "root": "services/selur"
+  },
+  {
+    "language": "rust",
+    "root": "services/svalinn"
+  },
+  {
+    "language": "rust",
+    "root": "services/vordr"
+  }
+]
