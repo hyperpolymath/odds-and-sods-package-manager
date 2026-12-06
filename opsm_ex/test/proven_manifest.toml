@@ -462,6 +462,10 @@ aspect = "Functionality"
 tier = "unproven"
 
 [[test]]
+module = "Opsm.Api.MobileRouterTest"
+file = "test/opsm/api/mobile_router_test.exs"
+category = "ContractInvariantTest"
+aspect = "Security"
 module = "Opsm.Package.FinalizerPropertyTest"
 file = "test/opsm/package/finalizer_property_test.exs"
 category = "PropertyBasedTest"
