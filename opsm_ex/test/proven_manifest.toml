@@ -462,6 +462,10 @@ aspect = "Functionality"
 tier = "unproven"
 
 [[test]]
+module = "Opsm.Package.FinalizerPropertyTest"
+file = "test/opsm/package/finalizer_property_test.exs"
+category = "PropertyBasedTest"
+aspect = "Safety"
 module = "Opsm.Proven.ManifestBindingTest"
 file = "test/opsm/proven/manifest_binding_test.exs"
 category = "ContractInvariantTest"
